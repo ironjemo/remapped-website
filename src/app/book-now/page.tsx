@@ -2,15 +2,38 @@
 import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { BookingAvailability } from "@/components/BookingAvailability";
 
+/**
+ * Book Now Page
+ *
+ * Main booking page for REMAPPED.
+ *
+ * Includes:
+ * - Introductory hero section.
+ * - Complimentary consultation information.
+ * - Live availability lookup.
+ * - Explanation of the booking process.
+ * - Contact information.
+ * - Closing call to action.
+ *
+ * Note:
+ * Selecting an available time currently previews availability only.
+ * It does not create or confirm a booking.
+ */
 export default function BookNowPage() {
   return (
     <div className="min-h-screen bg-[#faf8f2] text-[#303b34]">
+      {/* Global website navigation */}
       <Header />
 
       <main>
-        {/* Hero */}
+        {/* =====================================================
+            1. HERO
+            Main introduction and consultation call to action.
+        ====================================================== */}
         <section className="relative overflow-hidden bg-[#24483d] px-6 py-28 text-center md:py-40">
+          {/* Decorative background circles */}
           <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full border border-white/10" />
 
@@ -31,6 +54,7 @@ export default function BookNowPage() {
               with Jennifer.
             </p>
 
+            {/* Opens the visitor's email application */}
             <div className="mt-10">
               <a
                 href="mailto:getremapped@gmail.com?subject=Free%20Consultation%20Request"
@@ -46,7 +70,10 @@ export default function BookNowPage() {
           </div>
         </section>
 
-        {/* Consultation */}
+        {/* =====================================================
+            2. FREE CONSULTATION
+            Explains the complimentary introductory conversation.
+        ====================================================== */}
         <section className="px-6 py-24 md:py-32">
           <div className="mx-auto grid max-w-6xl items-center gap-16 md:grid-cols-2">
             <div>
@@ -72,6 +99,7 @@ export default function BookNowPage() {
               </p>
             </div>
 
+            {/* Consultation information card */}
             <div className="rounded-[2rem] bg-[#e5dac8] p-9 md:p-12">
               <span className="font-heading text-6xl text-[#78947a]">
                 20
@@ -104,7 +132,31 @@ export default function BookNowPage() {
           </div>
         </section>
 
-        {/* What to expect */}
+        {/* =====================================================
+            3. BOOKING AVAILABILITY
+            Client component that:
+            - Allows visitors to select a service.
+            - Allows visitors to choose a date.
+            - Requests availability from /api/availability.
+            - Displays available time slots from the database.
+            - Allows visitors to preview a selected time.
+
+            Important:
+            This section does not submit or confirm bookings yet.
+        ====================================================== */}
+        <section
+          id="availability"
+          className="bg-white/50 px-6 py-24 md:py-32"
+        >
+          <div className="mx-auto max-w-6xl">
+            <BookingAvailability />
+          </div>
+        </section>
+
+        {/* =====================================================
+            4. WHAT TO EXPECT
+            Explains the three basic steps for getting started.
+        ====================================================== */}
         <section className="bg-[#f0eee5] px-6 py-24 md:py-28">
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto max-w-3xl text-center">
@@ -121,6 +173,7 @@ export default function BookNowPage() {
               </p>
             </div>
 
+            {/* Three-step introduction process */}
             <div className="mt-16 grid gap-8 md:grid-cols-3">
               <article className="rounded-2xl bg-white/70 p-9">
                 <span className="font-heading text-4xl text-[#78947a]">
@@ -153,7 +206,7 @@ export default function BookNowPage() {
               </article>
 
               <article className="rounded-2xl bg-white/70 p-9">
-                <span className="font-heading text-4xl text-[#78947a]">
+                <span className="font-heading text-4xl text-[#24483d]">
                   03
                 </span>
 
@@ -170,7 +223,10 @@ export default function BookNowPage() {
           </div>
         </section>
 
-        {/* Contact */}
+        {/* =====================================================
+            5. CONTACT
+            Email, telephone and live chat information.
+        ====================================================== */}
         <section className="px-6 py-24 md:py-32">
           <div className="mx-auto max-w-5xl">
             <div className="text-center">
@@ -189,6 +245,7 @@ export default function BookNowPage() {
               </p>
             </div>
 
+            {/* Email and telephone contact cards */}
             <div className="mt-14 grid gap-6 md:grid-cols-2">
               <a
                 href="mailto:getremapped@gmail.com"
@@ -225,6 +282,7 @@ export default function BookNowPage() {
               </a>
             </div>
 
+            {/* Live chat availability information */}
             <div className="mt-10 rounded-2xl bg-[#dce3d4] p-8 text-center">
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#71866d]">
                 Live Chat
@@ -241,7 +299,10 @@ export default function BookNowPage() {
           </div>
         </section>
 
-        {/* Closing */}
+        {/* =====================================================
+            6. CLOSING CALL TO ACTION
+            Final invitation to contact Jennifer.
+        ====================================================== */}
         <section className="bg-[#24483d] px-6 py-24 text-center md:py-28">
           <div className="mx-auto max-w-3xl">
             <p className="mb-5 text-sm font-medium uppercase tracking-[0.25em] text-[#c5d6b9]">
@@ -264,6 +325,7 @@ export default function BookNowPage() {
               Get in Touch
             </a>
 
+            {/* Return to the homepage */}
             <div className="mt-8">
               <Link
                 href="/"
@@ -276,6 +338,7 @@ export default function BookNowPage() {
         </section>
       </main>
 
+      {/* Global website footer */}
       <Footer />
     </div>
   );

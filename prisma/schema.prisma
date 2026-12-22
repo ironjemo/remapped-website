@@ -1,0 +1,230 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ServiceType {
+  INTRO
+  HYPNOSIS
+  LIFE_COACHING
+  TUNE_UP
+}
+
+enum BookingType {
+  FREE_CONSULTATION
+  SERVICE_SESSION
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum ClientPackageStatus {
+  ACTIVE
+  EXHAUSTED
+  EXPIRED
+  CANCELLED
+}
+
+model Client {
+  id          String          @id @default(uuid()) @db.Uuid
+  firstName   String
+  lastName    String
+  email       String          @unique
+  phone       String?
+  notes       String?         @db.Text
+  isReturning Boolean         @default(false)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  packages    ClientPackage[]
+  bookings    Booking[]
+}
+
+model Service {
+  id                     String      @id @default(uuid()) @db.Uuid
+  type                   ServiceType @unique
+  name                   String
+  description            String?     @db.Text
+  defaultDurationMinutes Int?
+  active                 Boolean     @default(true)
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
+
+  packages               Package[]
+  bookings               Booking[]
+}
+
+model Package {
+  id                  String   @id @default(uuid()) @db.Uuid
+  name                String
+  serviceId           String   @db.Uuid
+  priceCents          Int
+  credits             Int
+  returningClientOnly Boolean  @default(false)
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  service        Service         @relation(fields: [serviceId], references: [id])
+  clientPackages ClientPackage[]
+
+  @@index([serviceId])
+}
+
+model ClientPackage {
+  id           String              @id @default(uuid()) @db.Uuid
+  clientId     String              @db.Uuid
+  packageId    String              @db.Uuid
+  totalCredits Int
+  usedCredits  Int                 @default(0)
+  status       ClientPackageStatus @default(ACTIVE)
+  assignedAt   DateTime            @default(now())
+  expiresAt    DateTime?
+  notes        String?             @db.Text
+
+  client   Client    @relation(fields: [clientId], references: [id])
+  package  Package   @relation(fields: [packageId], references: [id])
+  bookings Booking[]
+
+  @@index([clientId])
+  @@index([status])
+}
+
+model Booking {
+  id              String        @id @default(uuid()) @db.Uuid
+  clientId        String        @db.Uuid
+  serviceId       String?       @db.Uuid
+  clientPackageId String?       @db.Uuid
+  type            BookingType
+  status          BookingStatus @default(PENDING)
+  startAt         DateTime      @db.Timestamptz(6)
+  endAt           DateTime      @db.Timestamptz(6)
+  timeZone        String        @default("America/New_York")
+  clientMessage   String?       @db.Text
+  adminNotes      String?       @db.Text
+  reviewedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  client        Client         @relation(fields: [clientId], references: [id])
+  service       Service?       @relation(fields: [serviceId], references: [id])
+  clientPackage ClientPackage? @relation(fields: [clientPackageId], references: [id])
+
+  @@index([clientId])
+  @@index([status])
+  @@index([startAt, endAt])
+  @@index([clientPackageId])
+}
+
+model Availability {
+  id          String   @id @default(uuid()) @db.Uuid
+  dayOfWeek   Int
+  startMinute Int
+  endMinute   Int
+  timeZone    String   @default("America/New_York")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([dayOfWeek, active])
+}
+model AvailabilityException {
+  id        String   @id @default(uuid()) @db.Uuid
+  date      DateTime @unique @db.Date
+  isClosed  Boolean  @default(false)
+  reason    String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  windows AvailabilityExceptionWindow[]
+}
+
+model AvailabilityExceptionWindow {
+  id                    String   @id @default(uuid()) @db.Uuid
+  exceptionId           String   @db.Uuid
+  startMinute           Int
+  endMinute             Int
+  createdAt             DateTime @default(now())
+
+  exception AvailabilityException @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+
+  @@index([exceptionId])
+}
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean
+  image         String?
+  createdAt     DateTime
+  updatedAt     DateTime
+    role       String    @default("user")
+  banned     Boolean   @default(false)
+  banReason  String?
+  banExpires DateTime?
+
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  impersonatedBy String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?   @db.Text
+  createdAt             DateTime
+  updatedAt             DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String    @db.Text
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@index([identifier])
+  @@map("verification")
+}

@@ -108,15 +108,24 @@ export function Footer() {
         {/* Bottom */}
         <div className="flex flex-col items-center justify-between gap-4 pt-7 text-center sm:flex-row sm:text-left">
           <p className="text-xs text-white/55">
-            © 2026 REMAPPED. All rights reserved.
+            © 2027 REMAPPED. All rights reserved.
           </p>
 
-          <a
-            href="mailto:getremapped@gmail.com"
-            className="text-xs text-white/65 transition-colors hover:text-white"
-          >
-            Contact Jennifer
-          </a>
+          <div className="flex items-center gap-6">
+            <a
+              href="mailto:getremapped@gmail.com"
+              className="text-xs text-white/65 transition-colors hover:text-white"
+            >
+              Contact Jennifer
+            </a>
+
+            <Link
+              href="/admin/login"
+              className="text-xs text-white/45 transition-colors hover:text-[#c5d6b9]"
+            >
+              Staff Login
+            </Link>
+          </div>
         </div>
       </div>
     </footer>
