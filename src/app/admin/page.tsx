@@ -1,11 +1,41 @@
-
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin-auth";
+import { prisma } from "@/lib/prisma";
+import { BookingRequests } from "@/components/admin/BookingRequests";
 
 export const instant = false;
 
 export default async function AdminDashboardPage() {
   const session = await requireAdmin();
+
+  const bookings = await prisma.booking.findMany({
+    where: { status: "PENDING" },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      type: true,
+      status: true,
+      startAt: true,
+      endAt: true,
+      timeZone: true,
+      clientMessage: true,
+      createdAt: true,
+      client: {
+        select: {
+          firstName: true,
+          lastName: true,
+          email: true,
+          phone: true,
+        },
+      },
+      service: {
+        select: {
+          name: true,
+          type: true,
+        },
+      },
+    },
+  });
 
   return (
     <main className="min-h-screen bg-[#FAF8F2]">
@@ -37,9 +67,10 @@ export default async function AdminDashboardPage() {
           Manage your appointments, clients and practice.
         </p>
 
-        <section className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <BookingRequests initialBookings={bookings} />
+
+        <section className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            "Booking requests",
             "Upcoming appointments",
             "Clients",
             "Client packages",

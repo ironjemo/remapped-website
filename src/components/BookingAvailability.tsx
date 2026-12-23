@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type AvailableSlot = {
   startAt: string;
@@ -36,25 +36,29 @@ function getNewYorkDate() {
 export function BookingAvailability() {
   const [service, setService] =
     useState<ServiceType>("FREE_CONSULTATION");
-
   const [today, setToday] = useState("");
   const [date, setDate] = useState("");
-
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [selectedSlot, setSelectedSlot] =
     useState<AvailableSlot | null>(null);
 
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  // Initialize the date using New York time.
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [message, setMessage] = useState("");
+
   useEffect(() => {
     const currentDate = getNewYorkDate();
     setToday(currentDate);
     setDate(currentDate);
   }, []);
 
-  // Retrieve availability whenever the service or date changes.
   useEffect(() => {
     if (!date || !service) return;
 
@@ -65,12 +69,10 @@ export function BookingAvailability() {
       setError("");
       setSlots([]);
       setSelectedSlot(null);
+      setSuccess("");
 
       try {
-        const params = new URLSearchParams({
-          date,
-          service,
-        });
+        const params = new URLSearchParams({ date, service });
 
         const response = await fetch(
           `/api/availability?${params.toString()}`,
@@ -109,10 +111,72 @@ export function BookingAvailability() {
 
     fetchAvailability();
 
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [date, service]);
+
+  async function handleBookingSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    if (!selectedSlot || submitting) return;
+
+    setSubmitting(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          service,
+          date,
+          startAt: selectedSlot.startAt,
+          firstName,
+          lastName,
+          email,
+          phone,
+          message,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Unable to submit your appointment request."
+        );
+      }
+
+      setSuccess(
+        "Your appointment request has been received. Jennifer will review it and contact you about the next steps."
+      );
+
+      setSlots((current) =>
+        current.filter(
+          (slot) => slot.startAt !== selectedSlot.startAt
+        )
+      );
+
+      setSelectedSlot(null);
+      setFirstName("");
+      setLastName("");
+      setEmail("");
+      setPhone("");
+      setMessage("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -207,48 +271,32 @@ export function BookingAvailability() {
           )}
 
           {!loading && !error && slots.length > 0 && (
-            <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-                {slots.map((slot) => {
-                  const isSelected =
-                    selectedSlot?.startAt === slot.startAt;
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {slots.map((slot) => {
+                const isSelected =
+                  selectedSlot?.startAt === slot.startAt;
 
-                  return (
-                    <button
-                      key={slot.startAt}
-                      type="button"
-                      onClick={() => setSelectedSlot(slot)}
-                      aria-pressed={isSelected}
-                      className={`rounded-xl border px-4 py-4 text-sm font-medium transition ${
-                        isSelected
-                          ? "border-[#24483D] bg-[#24483D] text-white"
-                          : "border-[#D8D0C1] bg-white text-[#24483D] hover:border-[#78947A] hover:bg-[#78947A]/10"
-                      }`}
-                    >
-                      {slot.localTime}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {selectedSlot && (
-                <div className="mt-8 rounded-2xl border border-[#B8C9A9] bg-white p-6">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#78947A]">
-                    Selected time
-                  </p>
-
-                  <p className="mt-3 text-lg font-medium text-[#24483D]">
-                    {selectedSlot.localTime}
-                  </p>
-
-                  <p className="mt-2 text-sm leading-7 text-[#68736B]">
-                    Your selected time is currently available.
-                    This is only a preview; no appointment has
-                    been requested or reserved yet.
-                  </p>
-                </div>
-              )}
-            </>
+                return (
+                  <button
+                    key={slot.startAt}
+                    type="button"
+                    onClick={() => {
+                      setSelectedSlot(slot);
+                      setSuccess("");
+                      setError("");
+                    }}
+                    aria-pressed={isSelected}
+                    className={`rounded-xl border px-4 py-4 text-sm font-medium transition ${
+                      isSelected
+                        ? "border-[#24483D] bg-[#24483D] text-white"
+                        : "border-[#D8D0C1] bg-white text-[#24483D] hover:border-[#78947A] hover:bg-[#78947A]/10"
+                    }`}
+                  >
+                    {slot.localTime}
+                  </button>
+                );
+              })}
+            </div>
           )}
 
           {!loading && !error && slots.length === 0 && (
@@ -259,12 +307,140 @@ export function BookingAvailability() {
               </p>
             </div>
           )}
+
+          {selectedSlot && !loading && (
+            <form
+              onSubmit={handleBookingSubmit}
+              className="mt-8 rounded-2xl border border-[#B8C9A9] bg-white p-6 md:p-8"
+            >
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#78947A]">
+                Your appointment request
+              </p>
+
+              <p className="mt-3 text-lg font-medium text-[#24483D]">
+                {selectedSlot.localTime}
+              </p>
+
+              <p className="mt-2 text-sm leading-7 text-[#68736B]">
+                Please enter your contact information to request
+                this appointment.
+              </p>
+
+              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="booking-first-name" className="mb-2 block text-sm font-medium text-[#303B34]">
+                    First name *
+                  </label>
+                  <input
+                    id="booking-first-name"
+                    type="text"
+                    autoComplete="given-name"
+                    maxLength={80}
+                    required
+                    value={firstName}
+                    onChange={(event) => setFirstName(event.target.value)}
+                    className="w-full rounded-xl border border-[#D8D0C1] px-4 py-3 text-sm outline-none focus:border-[#78947A]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="booking-last-name" className="mb-2 block text-sm font-medium text-[#303B34]">
+                    Last name *
+                  </label>
+                  <input
+                    id="booking-last-name"
+                    type="text"
+                    autoComplete="family-name"
+                    maxLength={80}
+                    required
+                    value={lastName}
+                    onChange={(event) => setLastName(event.target.value)}
+                    className="w-full rounded-xl border border-[#D8D0C1] px-4 py-3 text-sm outline-none focus:border-[#78947A]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="booking-email" className="mb-2 block text-sm font-medium text-[#303B34]">
+                    Email address *
+                  </label>
+                  <input
+                    id="booking-email"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    className="w-full rounded-xl border border-[#D8D0C1] px-4 py-3 text-sm outline-none focus:border-[#78947A]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="booking-phone" className="mb-2 block text-sm font-medium text-[#303B34]">
+                    Phone number
+                  </label>
+                  <input
+                    id="booking-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={40}
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    className="w-full rounded-xl border border-[#D8D0C1] px-4 py-3 text-sm outline-none focus:border-[#78947A]"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <label htmlFor="booking-message" className="mb-2 block text-sm font-medium text-[#303B34]">
+                  Anything you would like Jennifer to know? (optional)
+                </label>
+                <textarea
+                  id="booking-message"
+                  rows={4}
+                  maxLength={2000}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  className="w-full resize-y rounded-xl border border-[#D8D0C1] px-4 py-3 text-sm outline-none focus:border-[#78947A]"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="mt-6 w-full rounded-full bg-[#24483D] px-6 py-4 text-sm font-semibold text-white transition hover:bg-[#345B4D] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {submitting
+                  ? "Submitting request..."
+                  : "Request this appointment"}
+              </button>
+
+              <p className="mt-4 text-center text-xs leading-6 text-[#68736B]">
+                This is an appointment request, not a confirmed
+                booking. Jennifer will review and approve it.
+                No payment is collected here.
+              </p>
+            </form>
+          )}
+
+          {success && (
+            <div
+              role="status"
+              className="mt-8 rounded-2xl border border-[#B8C9A9] bg-white p-6"
+            >
+              <p className="font-medium text-[#24483D]">
+                Request received
+              </p>
+              <p className="mt-2 text-sm leading-7 text-[#68736B]">
+                {success}
+              </p>
+            </div>
+          )}
         </div>
 
         <p className="mt-8 text-center text-xs leading-6 text-[#68736B]">
-          Selecting a time does not confirm an appointment.
-          All appointment requests will be reviewed and approved
-          by Jennifer.
+          All appointment requests are reviewed and approved
+          manually by Jennifer.
         </p>
       </div>
     </div>
